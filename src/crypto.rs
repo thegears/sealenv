@@ -16,3 +16,11 @@ pub fn encrypt(plaintext: &[u8], key: &[u8; 32]) -> Result<(Vec<u8>, [u8; 12])> 
 
     Ok((encrypted_text, nonce_bytes))
 }
+
+pub fn decrypt(encrypted_text: &[u8], nonce_bytes: &[u8; 12], key: &[u8; 32]) -> Result<String> {
+    let cipher = Aes256Gcm::new_from_slice(key)?;
+
+    let decrypted_text = cipher.decrypt((nonce_bytes).into(), encrypted_text)?;
+
+    Ok(String::from_utf8(decrypted_text)?)
+}
