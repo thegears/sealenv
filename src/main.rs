@@ -24,6 +24,7 @@ fn main() -> color_eyre::eyre::Result<()> {
     }
 }
 
+#[must_use]
 pub fn get_current_project() -> String {
     env::current_dir()
         .ok()
