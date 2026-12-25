@@ -1,6 +1,9 @@
 mod cli;
 mod commands;
 mod crypto;
+mod db;
+
+use std::env;
 
 use clap::Parser;
 
@@ -17,4 +20,11 @@ fn main() {
         Command::Add { key, value } => handle_add(&key, &value),
         Command::Run { exec } => handle_run(&exec),
     }
+}
+
+pub fn get_current_project() -> String {
+    env::current_dir()
+        .ok()
+        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
+        .unwrap_or_else(|| "default".to_string())
 }
