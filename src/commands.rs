@@ -58,4 +58,6 @@ pub fn handle_add(key: &str, value: &str) -> Result<()> {
     Ok(())
 }
 
-pub fn handle_run(exec: &[String]) {}
+pub fn handle_run(exec: &[String]) -> Result<()> {
+    Ok(())
+}

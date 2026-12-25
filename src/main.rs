@@ -12,7 +12,9 @@ use crate::{
     commands::{handle_add, handle_run, handle_setup},
 };
 
-fn main() {
+fn main() -> color_eyre::eyre::Result<()> {
+    color_eyre::install()?;
+
     let cli = App::parse();
 
     match cli.command {
