@@ -1,5 +1,61 @@
-pub fn handle_setup() {}
+use color_eyre::eyre::Result;
 
-pub fn handle_add(key: &str, value: &str) {}
+use crate::{
+    crypto::{self, generate_master_key},
+    db::{has_verify_key, init_db, set_secret, verify_master_key},
+    get_current_project,
+};
+
+pub fn handle_setup() -> Result<()> {
+    let conn = init_db("sealenv.db")?;
+
+    let project = get_current_project();
+
+    let check_verify = has_verify_key(&conn, &project)?;
+
+    if check_verify {
+        println!("There is master key for this project already. Can't create different key.");
+    } else {
+        let master_key = generate_master_key();
+        let master_key_hex = hex::encode(master_key);
+
+        let (verify_ct, verify_nonce) = crypto::encrypt(b"OK", &master_key)?;
+        set_secret(&conn, &project, "__verify__", &verify_ct, &verify_nonce)?;
+
+        println!(
+            "Please save this key and don't forget it. Here is your master key: {master_key_hex}"
+        );
+    }
+
+    Ok(())
+}
+
+pub fn handle_add(key: &str, value: &str) -> Result<()> {
+    let conn = init_db("sealenv.db")?;
+
+    let project = get_current_project();
+
+    if !has_verify_key(&conn, &project)? {
+        println!("Project is not initialized. Run `sealenv setup` first.");
+        return Ok(());
+    }
+
+    let master_key_hex = rpassword::prompt_password("Input the master key of project: ")?;
+
+    let master_key_vec = hex::decode(master_key_hex.trim())?;
+    let master_key: [u8; 32] = master_key_vec
+        .try_into()
+        .map_err(|_| color_eyre::eyre::eyre!("Wrong master key!"))?;
+
+    verify_master_key(&conn, &project, &master_key)?;
+
+    let (encrypted_text, nonce) = crypto::encrypt(value.as_bytes(), &master_key)?;
+
+    set_secret(&conn, &project, key, &encrypted_text, &nonce)?;
+
+    println!("Added {key} to {project}.");
+
+    Ok(())
+}
 
 pub fn handle_run(exec: &[String]) {}
