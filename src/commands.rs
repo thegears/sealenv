@@ -10,7 +10,7 @@ use crate::{
 };
 
 pub fn handle_setup() -> Result<()> {
-    let conn = init_db("sealenv.db")?;
+    let conn = init_db()?;
 
     let project = get_current_project();
 
@@ -48,7 +48,7 @@ fn get_master_key(conn: &Connection, project: &str) -> Result<[u8; 32]> {
 }
 
 pub fn handle_add(key: &str, value: &str) -> Result<()> {
-    let conn = init_db("sealenv.db")?;
+    let conn = init_db()?;
 
     let project = get_current_project();
 
@@ -73,7 +73,7 @@ pub fn handle_run(exec: &[String]) -> Result<()> {
         return Err(color_eyre::eyre::eyre!("No command provided."));
     }
 
-    let conn = init_db("sealenv.db")?;
+    let conn = init_db()?;
 
     let project = get_current_project();
 

@@ -3,7 +3,19 @@ use rusqlite::{Connection, params};
 
 use crate::crypto;
 
-pub fn init_db(path: &str) -> Result<Connection> {
+use std::path::PathBuf;
+
+pub fn get_db_path() -> Result<PathBuf> {
+    let mut path = dirs::data_local_dir()
+        .ok_or_else(|| color_eyre::eyre::eyre!("Could not find local data directory."))?;
+    path.push("sealenv");
+    std::fs::create_dir_all(&path)?;
+    path.push("sealenv.db");
+    Ok(path)
+}
+
+pub fn init_db() -> Result<Connection> {
+    let path = get_db_path()?;
     let conn = Connection::open(path)?;
     conn.execute(
         "CREATE TABLE IF NOT EXISTS secrets (
