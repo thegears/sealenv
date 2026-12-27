@@ -7,6 +7,7 @@ A lightweight, local encrypted CLI secret manager built in Rust. `sealenv` keeps
 - **Project-scoped encryption:** Every project gets its own randomly generated 256-bit master key.
 - **Key verification:** Stores an encrypted `__verify__` entry (`"OK"`) to validate your master key before any read/write operation.
 - **Silent input:** Uses `rpassword` so your master key is never echoed to the terminal.
+- **Memory hygiene:** Uses `zeroize` to wipe master keys from memory as soon as they are no longer needed.
 - **Centralized storage:** Keeps all projects in a single SQLite database inside your OS local data directory (`~/.local/share/sealenv/sealenv.db` on Linux, `%LOCALAPPDATA%\sealenv\sealenv.db` on Windows) so secrets are never accidentally committed to Git.
 - **Safe execution:** Decrypts secrets in memory and injects them directly into the target command's environment.
 
@@ -15,7 +16,7 @@ A lightweight, local encrypted CLI secret manager built in Rust. `sealenv` keeps
 Make sure you have [Rust](https://rustup.rs/) installed, then clone and install locally:
 
 ```bash
-cargo install --git https://github.com/thegears/sealenv
+cargo install --git [https://github.com/thegears/sealenv](https://github.com/thegears/sealenv)
 ```
 
 ## Usage
@@ -54,6 +55,7 @@ _(Use `--` before the target command so flags like `-p` or `--port` are passed d
 - [`clap`](https://crates.io/crates/clap) — CLI argument parsing
 - [`rusqlite`](https://crates.io/crates/rusqlite) — SQLite persistence
 - [`aes-gcm`](https://crates.io/crates/aes-gcm) — Authenticated encryption
+- [`zeroize`](https://crates.io/crates/zeroize) — Secure memory wiping
 - [`rpassword`](https://crates.io/crates/rpassword) — Hidden password prompts
 - [`dirs`](https://crates.io/crates/dirs) — Cross-platform local data paths
 - [`hex`](https://crates.io/crates/hex) — Key encoding/decoding
@@ -62,6 +64,7 @@ _(Use `--` before the target command so flags like `-p` or `--port` are passed d
 ## Security Notes
 
 - Master keys are generated randomly per project and never saved to disk.
+- Master keys and intermediate key buffers are zeroized in memory after use.
 - Each secret uses a unique 12-byte nonce.
 - Secrets are only decrypted in memory right before spawning the child process.
 
