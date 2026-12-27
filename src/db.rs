@@ -1,5 +1,5 @@
 use color_eyre::eyre::Result;
-use rusqlite::{params, Connection};
+use rusqlite::{Connection, params};
 
 use crate::crypto;
 
@@ -32,11 +32,7 @@ pub fn set_secret(
     Ok(())
 }
 
-pub fn get_secret(
-    conn: &Connection,
-    project: &str,
-    key: &str,
-) -> Result<(Vec<u8>, [u8; 12])> {
+pub fn get_secret(conn: &Connection, project: &str, key: &str) -> Result<(Vec<u8>, [u8; 12])> {
     let (value, nonce_vec): (Vec<u8>, Vec<u8>) = conn.query_row(
         "SELECT value, nonce FROM secrets WHERE project = ?1 AND key = ?2",
         params![project, key],
@@ -48,6 +44,27 @@ pub fn get_secret(
         .map_err(|_| color_eyre::eyre::eyre!("Geçersiz nonce boyutu"))?;
 
     Ok((value, nonce))
+}
+
+pub fn get_all_secrets(
+    conn: &Connection,
+    project: &str,
+) -> Result<Vec<(String, Vec<u8>, [u8; 12])>> {
+    let mut stmt = conn.prepare(
+        "SELECT key, value, nonce FROM secrets WHERE project = ?1 AND key != '__verify__'",
+    )?;
+
+    let rows = stmt.query_map(params![project], |row| {
+        let key: String = row.get(0)?;
+        let value: Vec<u8> = row.get(1)?;
+        let nonce_vec: Vec<u8> = row.get(2)?;
+        let nonce: [u8; 12] = nonce_vec.try_into().map_err(|_| {
+            rusqlite::Error::InvalidColumnType(2, "nonce".to_string(), rusqlite::types::Type::Blob)
+        })?;
+        Ok((key, value, nonce))
+    })?;
+
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
 pub fn has_verify_key(conn: &Connection, project: &str) -> Result<bool> {
