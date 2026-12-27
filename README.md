@@ -1,59 +1,72 @@
-sealenv
+# sealenv
 
-A lightweight, secure CLI tool written in Rust for managing and encrypting environment variables locally using a project-specific master key.
+A lightweight, local encrypted CLI secret manager built in Rust. `sealenv` keeps your environment variables encrypted at rest using AES-256-GCM in a centralized SQLite database and injects them into child processes at runtime without ever writing plaintext `.env` files to disk.
 
-Secrets are encrypted at rest in a centralized SQLite database and decrypted only in memory when injected into a child process.
+## Features
 
-Features
+- **Project-scoped encryption:** Every project gets its own randomly generated 256-bit master key.
+- **Key verification:** Stores an encrypted `__verify__` entry (`"OK"`) to validate your master key before any read/write operation.
+- **Silent input:** Uses `rpassword` so your master key is never echoed to the terminal.
+- **Centralized storage:** Keeps all projects in a single SQLite database inside your OS local data directory (`~/.local/share/sealenv/sealenv.db` on Linux, `%LOCALAPPDATA%\sealenv\sealenv.db` on Windows) so secrets are never accidentally committed to Git.
+- **Safe execution:** Decrypts secrets in memory and injects them directly into the target command's environment.
 
-Project-Specific Encryption: Each project is initialized with its own 256-bit master key.
+## Installation
 
-Key Verification: Stores an encrypted **verify** entry to validate the master key before any operation.
+Make sure you have [Rust](https://rustup.rs/) installed, then clone and install locally:
 
-Silent Password Input: Prompts for the master key securely without echoing it to the terminal.
-
-Centralized Storage: Stores all encrypted secrets in your local data directory (~/.local/share/sealenv/sealenv.db on Linux, AppData/Local/sealenv/sealenv.db on Windows) so nothing leaks into your Git repositories.
-
-Safe Execution: Injects decrypted environment variables directly into the target command without writing .env files to disk.
-
-Installation
-
-Make sure you have Rust installed, then clone and install locally:
-
-git clone https://github.com/<your-username>/sealenv.git
+```bash
+git clone [https://github.com/thegears/sealenv.git](https://github.com/thegears/sealenv.git)
 cd sealenv
 cargo install --path .
+```
 
-Usage
+## Usage
 
-1. Initialize a Project
+### 1. Initialize a project
 
-Run setup inside your project directory to generate a new master key:
+Generates a new 256-bit master key for the current directory/project and prints it once in hex format.
 
+```bash
 sealenv setup
+```
 
-Important: Save the generated hex master key somewhere safe. It cannot be recovered if lost.
+> **Note:** Save this master key somewhere safe. It is not stored anywhere and cannot be recovered if lost.
 
-2. Add a Secret
+### 2. Add a secret
 
-Add or update an encrypted environment variable for the current project:
+Prompts for your master key silently, verifies it, encrypts the value, and saves it to the database.
 
+```bash
 sealenv add API_KEY your_secret_value
+```
 
-You will be prompted to enter the project's master key.
+### 3. Run a command with secrets
 
-3. Run a Command with Secrets
+Decrypts all secrets for the current project and passes them as environment variables to your command.
 
-Decrypt your project's secrets and inject them as environment variables into any command:
-
+```bash
 sealenv run -- npm run dev
+```
 
-(If running via Cargo during development, use cargo run -- run -- npm run dev.)
+_(Use `--` before the target command so flags like `-p` or `--port` are passed directly to it instead of `sealenv`.)_
 
-Security Note
+## Tech Stack
 
-Your master key is never saved to disk.
+- [Rust](https://www.rust-lang.org/)
+- [`clap`](https://crates.io/crates/clap) — CLI argument parsing
+- [`rusqlite`](https://crates.io/crates/rusqlite) — SQLite persistence
+- [`aes-gcm`](https://crates.io/crates/aes-gcm) — Authenticated encryption
+- [`rpassword`](https://crates.io/crates/rpassword) — Hidden password prompts
+- [`dirs`](https://crates.io/crates/dirs) — Cross-platform local data paths
+- [`hex`](https://crates.io/crates/hex) — Key encoding/decoding
+- [`color-eyre`](https://crates.io/crates/color-eyre) — Error reporting
 
-Values are decrypted only for the lifetime of the child process.
+## Security Notes
 
-The centralized database only contains ciphertexts and nonces.
+- Master keys are generated randomly per project and never saved to disk.
+- Each secret uses a unique 12-byte nonce.
+- Secrets are only decrypted in memory right before spawning the child process.
+
+## License
+
+MIT
