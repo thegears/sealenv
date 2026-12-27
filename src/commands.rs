@@ -30,6 +30,20 @@ pub fn handle_setup() -> Result<()> {
     Ok(())
 }
 
+fn get_master_key(conn: &Connection, project: &str) -> Result<[u8; 32]> {
+    let master_key_hex = rpassword::prompt_password("Input the master key of project: ")?;
+
+    let master_key_vec = hex::decode(master_key_hex.trim())
+        .map_err(|_| color_eyre::eyre::eyre!("Wrong master key!"))?;
+    let master_key: [u8; 32] = master_key_vec
+        .try_into()
+        .map_err(|_| color_eyre::eyre::eyre!("Wrong master key!"))?;
+
+    verify_master_key(&conn, &project, &master_key)?;
+
+    Ok(master_key)
+}
+
 pub fn handle_add(key: &str, value: &str) -> Result<()> {
     let conn = init_db("sealenv.db")?;
 
@@ -40,14 +54,7 @@ pub fn handle_add(key: &str, value: &str) -> Result<()> {
         return Ok(());
     }
 
-    let master_key_hex = rpassword::prompt_password("Input the master key of project: ")?;
-
-    let master_key_vec = hex::decode(master_key_hex.trim())?;
-    let master_key: [u8; 32] = master_key_vec
-        .try_into()
-        .map_err(|_| color_eyre::eyre::eyre!("Wrong master key!"))?;
-
-    verify_master_key(&conn, &project, &master_key)?;
+    let master_key = get_master_key(&conn, &project)?;
 
     let (encrypted_text, nonce) = crypto::encrypt(value.as_bytes(), &master_key)?;
 
