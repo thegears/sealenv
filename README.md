@@ -15,9 +15,7 @@ A lightweight, local encrypted CLI secret manager built in Rust. `sealenv` keeps
 Make sure you have [Rust](https://rustup.rs/) installed, then clone and install locally:
 
 ```bash
-git clone [https://github.com/thegears/sealenv.git](https://github.com/thegears/sealenv.git)
-cd sealenv
-cargo install --path .
+cargo install --git https://github.com/thegears/sealenv
 ```
 
 ## Usage
