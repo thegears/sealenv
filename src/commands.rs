@@ -1,8 +1,11 @@
+use std::process::Command;
+
 use color_eyre::eyre::Result;
+use rusqlite::Connection;
 
 use crate::{
-    crypto::{self, generate_master_key},
-    db::{has_verify_key, init_db, set_secret, verify_master_key},
+    crypto::{self, decrypt, generate_master_key},
+    db::{get_all_secrets, has_verify_key, init_db, set_secret, verify_master_key},
     get_current_project,
 };
 
@@ -66,5 +69,37 @@ pub fn handle_add(key: &str, value: &str) -> Result<()> {
 }
 
 pub fn handle_run(exec: &[String]) -> Result<()> {
+    if exec.is_empty() {
+        return Err(color_eyre::eyre::eyre!("No command provided."));
+    }
+
+    let conn = init_db("sealenv.db")?;
+
+    let project = get_current_project();
+
+    if !has_verify_key(&conn, &project)? {
+        println!("Project is not initialized. Run `sealenv setup` first.");
+        return Ok(());
+    }
+
+    let raw_secrets = get_all_secrets(&conn, &project)?;
+
+    let master_key = get_master_key(&conn, &project)?;
+
+    let mut secrets = Vec::new();
+
+    for (key, ciphered, nonce) in raw_secrets {
+        secrets.push((key, decrypt(&ciphered, &nonce, &master_key)?));
+    }
+
+    let status = Command::new(&exec[0])
+        .args(&exec[1..])
+        .envs(secrets)
+        .status()?;
+
+    if !status.success() {
+        std::process::exit(status.code().unwrap_or(1));
+    }
+
     Ok(())
 }
